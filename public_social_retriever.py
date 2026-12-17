@@ -6,6 +6,11 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse, quote
 from dotenv import load_dotenv
 
+from social_search_policy import (
+    build_bluesky_query,
+    extract_hashtags
+)
+
 load_dotenv()
 
 # Bluesky endpoints
@@ -25,7 +30,7 @@ def enabled(name, default="false"):
 
 
 # Function to construct a social retrieval result
-def create_result(platform, mode):
+def create_result(platform, mode, days=7):
 
     return {
         "platform": platform,
@@ -33,7 +38,20 @@ def create_result(platform, mode):
         "status": "pending",
         "search_terms": [],
         "posts": [],
-        "errors": []
+        "errors": [],
+        "freshness_days": days,
+        "relevance_method": "provider_search",
+        "filter_statistics": {
+            "candidates_received": 0,
+            "freshness_rejected": 0,
+            "duplicate_rejected": 0,
+            "invalid_rejected": 0,
+            "visibility_rejected": 0,
+            "boosts_rejected": 0,
+            "hashtag_mismatch_rejected": 0,
+            "limit_excluded": 0,
+            "retained_posts": 0
+        }
     }
 
 
@@ -50,7 +68,10 @@ def request_json(method, url, **kwargs):
             **kwargs
         )
 
-        print("Social API HTTP Status:", response.status_code)
+        print(
+            "Social API HTTP Status:",
+            response.status_code
+        )
 
         if response.status_code in [401, 403]:
             return None, "authentication_required"
@@ -117,18 +138,32 @@ def valid_url(url):
         return False
 
 
-# Function to finalize retrieval status
+# Function to finalize retrieval results
 def finalize_result(result, limit):
 
     result["posts"].sort(
         key=lambda post: datetime.fromisoformat(
-            post["published_date"].replace("Z", "+00:00")
+            post["published_date"].replace(
+                "Z", "+00:00"
+            )
         ),
         reverse=True
     )
 
+    # Record posts excluded by the final result limit
+    result["filter_statistics"]["limit_excluded"] = max(
+        0,
+        len(result["posts"]) - limit
+    )
+
+    # Apply maximum result limit
     result["posts"] = result["posts"][:limit]
 
+    result["filter_statistics"]["retained_posts"] = len(
+        result["posts"]
+    )
+
+    # Determine final retrieval status
     if result["errors"]:
 
         result["status"] = (
@@ -153,13 +188,17 @@ def authenticate_bluesky():
 
     global _bluesky_token
 
-    handle = os.getenv("BLUESKY_HANDLE", "").strip()
+    # Automatically remove the @ symbol from the handle
+    handle = os.getenv(
+        "BLUESKY_HANDLE", ""
+    ).strip().lstrip("@")
 
     app_password = os.getenv(
         "BLUESKY_APP_PASSWORD", ""
     ).strip()
 
     if not handle or not app_password:
+
         return None, "authentication_required"
 
     print("Authenticating Bluesky session...")
@@ -168,6 +207,7 @@ def authenticate_bluesky():
         "POST",
         BLUESKY_AUTH_URL
         + "com.atproto.server.createSession",
+
         json={
             "identifier": handle,
             "password": app_password
@@ -178,11 +218,13 @@ def authenticate_bluesky():
         return None, error
 
     if not isinstance(data, dict):
+
         return None, "invalid_response"
 
     _bluesky_token = data.get("accessJwt")
 
     if not _bluesky_token:
+
         return None, "invalid_session"
 
     return _bluesky_token, None
@@ -195,7 +237,8 @@ def retrieve_bluesky(query, limit=15, days=7):
 
     result = create_result(
         "Bluesky",
-        "keyword_search"
+        "keyword_search",
+        days
     )
 
     if not enabled("ENABLE_BLUESKY", "true"):
@@ -207,14 +250,42 @@ def retrieve_bluesky(query, limit=15, days=7):
 
     limit = max(1, min(int(limit), 30))
 
-    result["search_terms"] = [query]
+    # Generate a focused search query
+    search_query = build_bluesky_query(query)
+
+    if not search_query:
+
+        result["status"] = "invalid_query"
+        return result
+
+    result["search_terms"] = [search_query]
+
+    if (
+        search_query.startswith('"')
+        and search_query.endswith('"')
+    ):
+
+        result["search_mode"] = "phrase_search"
+
+        result["relevance_method"] = (
+            "provider_phrase_matching"
+        )
+
+    else:
+
+        result["relevance_method"] = (
+            "provider_keyword_matching"
+        )
+
+    print("Bluesky search query:", search_query)
 
     cutoff = datetime.now(timezone.utc) - timedelta(
         days=days
     )
 
+    # Prepare API search parameters
     params = {
-        "q": query,
+        "q": search_query,
         "sort": "latest",
         "limit": limit,
         "since": cutoff.strftime(
@@ -224,7 +295,7 @@ def retrieve_bluesky(query, limit=15, days=7):
 
     endpoint = "app.bsky.feed.searchPosts"
 
-    # Use existing authenticated session when available
+    # Use authenticated session when available
     if _bluesky_token:
 
         data, error = request_json(
@@ -245,7 +316,7 @@ def retrieve_bluesky(query, limit=15, days=7):
             params=params
         )
 
-    # Authenticate if the endpoint requires it
+    # Authenticate if public search is unavailable
     if error == "authentication_required":
 
         _bluesky_token = None
@@ -283,28 +354,41 @@ def retrieve_bluesky(query, limit=15, days=7):
 
         return finalize_result(result, limit)
 
+    stats = result["filter_statistics"]
+
+    stats["candidates_received"] = len(posts)
+
     seen_urls = set()
 
+    # Process individual posts
     for post in posts:
 
         if not isinstance(post, dict):
+
+            stats["invalid_rejected"] += 1
             continue
 
         record = post.get("record") or {}
 
         if not isinstance(record, dict):
+
+            stats["invalid_rejected"] += 1
             continue
 
         published_date = record.get("createdAt")
 
         # Reject outdated or undated posts
         if not is_recent(published_date, days):
+
+            stats["freshness_rejected"] += 1
             continue
 
-        # Convert AT Protocol URI into a public post URL
+        # Convert AT Protocol URI into public post URL
         uri = post.get("uri") or ""
 
         if not isinstance(uri, str):
+
+            stats["invalid_rejected"] += 1
             continue
 
         match = re.fullmatch(
@@ -313,6 +397,8 @@ def retrieve_bluesky(query, limit=15, days=7):
         )
 
         if not match:
+
+            stats["invalid_rejected"] += 1
             continue
 
         did, record_key = match.groups()
@@ -325,69 +411,27 @@ def retrieve_bluesky(query, limit=15, days=7):
         )
 
         if not valid_url(post_url):
+
+            stats["invalid_rejected"] += 1
             continue
 
         if post_url in seen_urls:
+
+            stats["duplicate_rejected"] += 1
             continue
 
         seen_urls.add(post_url)
 
-        # Retain minimal reference metadata
+        # Retain only reference metadata
         result["posts"].append({
             "platform": "Bluesky",
             "url": post_url,
             "published_date": published_date,
-            "search_query": query,
+            "search_query": search_query,
             "ai_allowed": False
         })
 
     return finalize_result(result, limit)
-
-
-# Function to extract possible Mastodon hashtags
-def extract_hashtags(query):
-
-    # Prioritize explicitly entered hashtags
-    explicit_tags = re.findall(r"#(\w+)", query)
-
-    if explicit_tags:
-
-        return list(
-            dict.fromkeys(
-                tag.casefold() for tag in explicit_tags
-            )
-        )[:2]
-
-    # Remove generic question and search words
-    stop_words = {
-        "the", "and", "for", "about",
-        "what", "who", "where", "when",
-        "which", "why", "how", "is",
-        "are", "of", "in", "on", "to",
-        "latest", "recent", "news",
-        "current", "today", "this",
-        "week", "month", "developments",
-        "updates", "explain", "history",
-        "public", "opinion"
-    }
-
-    words = [
-        word for word in re.findall(
-            r"\w+", query.casefold()
-        )
-        if word not in stop_words
-    ]
-
-    if not words:
-        return []
-
-    # Generate a topic hashtag and a broader alternative
-    tags = [
-        "".join(words[:3]),
-        words[0]
-    ]
-
-    return list(dict.fromkeys(tags))[:2]
 
 
 # Function to retrieve public Mastodon posts
@@ -395,7 +439,12 @@ def retrieve_mastodon(query, limit=15, days=7):
 
     result = create_result(
         "Mastodon",
-        "hashtag_timeline"
+        "hashtag_timeline",
+        days
+    )
+
+    result["relevance_method"] = (
+        "exact_hashtag_matching"
     )
 
     if not enabled("ENABLE_MASTODON", "true"):
@@ -412,7 +461,7 @@ def retrieve_mastodon(query, limit=15, days=7):
         "https://mastodon.social"
     ).strip().rstrip("/")
 
-    # Validate configured server
+    # Validate configured instance
     if not valid_url(instance):
 
         result["status"] = "invalid_instance"
@@ -429,7 +478,7 @@ def retrieve_mastodon(query, limit=15, days=7):
         result["status"] = "invalid_instance"
         return result
 
-    # Optional read-only access token
+    # Optional authentication
     token = os.getenv(
         "MASTODON_ACCESS_TOKEN", ""
     ).strip()
@@ -440,7 +489,7 @@ def retrieve_mastodon(query, limit=15, days=7):
 
         headers["Authorization"] = f"Bearer {token}"
 
-    # Identify relevant hashtags
+    # Generate focused hashtags
     hashtags = extract_hashtags(query)
 
     result["search_terms"] = hashtags
@@ -451,6 +500,8 @@ def retrieve_mastodon(query, limit=15, days=7):
         return result
 
     seen_urls = set()
+
+    stats = result["filter_statistics"]
 
     for hashtag in hashtags:
 
@@ -475,11 +526,11 @@ def retrieve_mastodon(query, limit=15, days=7):
 
             result["errors"].append(error)
 
-            # Avoid additional requests after access or rate failures
             if error in [
                 "rate_limited",
                 "authentication_required"
             ]:
+
                 break
 
             continue
@@ -489,30 +540,59 @@ def retrieve_mastodon(query, limit=15, days=7):
             result["errors"].append("invalid_response")
             continue
 
+        stats["candidates_received"] += len(data)
+
         for post in data:
 
             if not isinstance(post, dict):
+
+                stats["invalid_rejected"] += 1
                 continue
 
-            # Only retrieve public posts
+            # Only include public posts
             if post.get("visibility") != "public":
+
+                stats["visibility_rejected"] += 1
                 continue
 
-            # Skip boosted copies of other posts
+            # Reject boosted copies of other posts
             if post.get("reblog"):
+
+                stats["boosts_rejected"] += 1
                 continue
 
+            # Check the publication date
             published_date = post.get("created_at")
 
             if not is_recent(published_date, days):
+
+                stats["freshness_rejected"] += 1
                 continue
 
+            # Validate provider-reported hashtags
+            post_tags = {
+                str(tag.get("name", "")).casefold()
+                for tag in (post.get("tags") or [])
+                if isinstance(tag, dict)
+            }
+
+            # Require the complete requested hashtag
+            if hashtag.casefold() not in post_tags:
+
+                stats["hashtag_mismatch_rejected"] += 1
+                continue
+
+            # Retrieve original reference URL
             post_url = post.get("url")
 
             if not valid_url(post_url):
+
+                stats["invalid_rejected"] += 1
                 continue
 
             if post_url in seen_urls:
+
+                stats["duplicate_rejected"] += 1
                 continue
 
             seen_urls.add(post_url)
@@ -533,59 +613,114 @@ def retrieve_mastodon(query, limit=15, days=7):
 def display_social_results(result):
 
     print("\n" + "=" * 60)
-
     print(result["platform"].upper() + " RESULTS")
-
     print("=" * 60)
 
     print("Search mode:", result["search_mode"])
+
     print("Status:", result["status"])
+
     print("Search terms:", result["search_terms"])
+
+    print(
+        "Relevance method:",
+        result["relevance_method"]
+    )
+
+    print(
+        "Maximum age:",
+        result["freshness_days"],
+        "days"
+    )
+
     print("Recent posts:", len(result["posts"]))
 
     if result["errors"]:
 
         print("Errors:", result["errors"])
 
+    # Display filtering statistics
+    print("\nSocial Filtering Statistics:")
+
+    for key, value in result[
+        "filter_statistics"
+    ].items():
+
+        print(key, ":", value)
+
+    # Display individual references
     for number, post in enumerate(
-        result["posts"], start=1
+        result["posts"],
+        start=1
     ):
 
         print(f"\nPost {number}")
 
         print("Published:", post["published_date"])
+
         print("URL:", post["url"])
+
+        print(
+            "Matched search:",
+            post["search_query"]
+        )
 
 
 # Function to format social output for JSON
 def format_social_output(result):
 
-    storage_enabled = enabled("STORE_SOCIAL_LINKS")
+    storage_enabled = enabled(
+        "STORE_SOCIAL_LINKS"
+    )
+
+    post_links = []
+
+    # Export eligible reference metadata
+    if storage_enabled:
+
+        for post in result["posts"]:
+
+            post_links.append({
+                "url": post["url"],
+                "published_date": post["published_date"],
+                "matched_search": post["search_query"]
+            })
 
     return {
         "platform": result["platform"],
+
         "search_mode": result["search_mode"],
+
         "search_terms": result["search_terms"],
+
         "retrieval_status": result["status"],
+
+        "relevance_method": result["relevance_method"],
+
+        "freshness_days": result["freshness_days"],
+
         "posts_retrieved": len(result["posts"]),
-        "links_exported": storage_enabled,
-        "post_links": [
-            {
-                "url": post["url"],
-                "published_date": post["published_date"]
-            }
-            for post in result["posts"]
-        ] if storage_enabled else [],
+
+        "filter_statistics": result["filter_statistics"],
+
+        "links_exported": bool(post_links),
+
+        "post_links": post_links,
+
         "ai_response": [],
+
         "generation_status": "not_enabled",
+
         "errors": result["errors"]
     }
 
 
-# Test both platforms independently
+# Test both social providers independently
 if __name__ == "__main__":
 
-    query = input("Enter social media query: ").strip()
+    query = input(
+        "Enter social media query: "
+    ).strip()
 
     if query:
 
