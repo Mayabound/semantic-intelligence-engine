@@ -1,0 +1,35 @@
+# Virtual environments
+venv/
+venv_old/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# API credentials
+.env
+.env.*
+!.env.example
+
+# Generated search results
+search_output.json
+search_output.json.tmp
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Logs and testing cache
+*.log
+.pytest_cache/
+.coverage
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Node.js files
+node_modules/
