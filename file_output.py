@@ -14,7 +14,7 @@ OUTPUT_FILE = (
 )
 
 
-# Function to load previous search outputs
+# Function to load previously saved results
 def load_outputs():
 
     if not OUTPUT_FILE.exists():
@@ -32,7 +32,7 @@ def load_outputs():
     return outputs
 
 
-# Function to save structured output safely
+# Function to save structured JSON safely
 def save_outputs(outputs):
 
     temporary_file = OUTPUT_FILE.with_suffix(".json.tmp")
@@ -68,11 +68,8 @@ def clear_youtube_metadata(outputs):
         ):
 
             youtube["videos"] = []
-
             youtube["links_exported"] = False
-
             youtube["metadata_status"] = "cleared"
-
             youtube["metadata_cached_at"] = None
 
             changed = True
@@ -104,8 +101,7 @@ def format_youtube_output(videos):
 
     storage_enabled = (
         os.getenv(
-            "STORE_YOUTUBE_METADATA",
-            "false"
+            "STORE_YOUTUBE_METADATA", "false"
         ).strip().lower() == "true"
     )
 
@@ -123,15 +119,12 @@ def format_youtube_output(videos):
             })
 
     if video_details:
-
         metadata_status = "temporary"
 
     elif not storage_enabled:
-
         metadata_status = "disabled"
 
     else:
-
         metadata_status = "no_results"
 
     return {
@@ -189,7 +182,6 @@ def format_web_citations(cited_sources):
             "url": source["url"]
         }
 
-        # Preserve calculated relevance information
         for field in metadata_fields:
 
             citation[field] = source.get(field)
@@ -199,7 +191,7 @@ def format_web_citations(cited_sources):
     return citations
 
 
-# Function to format the complete search output
+# Function to format complete search results
 def format_output(result, iteration, social_reports=None):
 
     from public_social_retriever import format_social_output
@@ -208,21 +200,17 @@ def format_output(result, iteration, social_reports=None):
 
     statistics = result["statistics"]
 
-    intent_result = result["search_intent"]
-
     social_reports = social_reports or {}
 
     ai_response = []
 
     citations = []
 
-    cited_sources = ai_result["citations"]
-
-    # Verify web response storage eligibility
+    # Verify web response export eligibility
     export_allowed = (
         ai_result.get("storage_allowed") is True
         and ai_result["status"] == "success"
-        and bool(cited_sources)
+        and bool(ai_result["citations"])
     )
 
     if export_allowed:
@@ -230,10 +218,10 @@ def format_output(result, iteration, social_reports=None):
         ai_response.append(ai_result["response"])
 
         citations = format_web_citations(
-            cited_sources
+            ai_result["citations"]
         )
 
-    # Construct individual platform retrieval sections
+    # Format individual social retrieval sections
     youtube_output = format_youtube_output(
         result["youtube"]
     )
@@ -246,7 +234,6 @@ def format_output(result, iteration, social_reports=None):
         result["mastodon"]
     )
 
-    # Confirm exported social references
     bluesky_output["links_exported"] = bool(
         bluesky_output["post_links"]
     )
@@ -255,7 +242,7 @@ def format_output(result, iteration, social_reports=None):
         mastodon_output["post_links"]
     )
 
-    # Merge AI analysis with live retrieval information
+    # Merge permitted social AI summaries
     youtube_output.update(
         social_reports.get("youtube", {})
     )
@@ -268,25 +255,13 @@ def format_output(result, iteration, social_reports=None):
         social_reports.get("mastodon", {})
     )
 
-    # Construct iteration-wise JSON output
+    # Construct iteration-wise output
     output = {
         "iteration": iteration,
 
         "input": result["query"],
 
-        "search_intent": {
-            "intent": intent_result["intent"],
-
-            "search_topic": intent_result["search_topic"],
-
-            "classification_method": (
-                intent_result["classification_method"]
-            ),
-
-            "freshness_required": (
-                intent_result["freshness_required"]
-            )
-        },
+        "search_intent": result["search_intent"],
 
         "keywords": result["nlp"]["keywords"],
 
@@ -296,12 +271,12 @@ def format_output(result, iteration, social_reports=None):
 
         "expanded_queries": result["expanded_queries"],
 
-        # Web AI analysis
+        # Web-based AI analysis
         "ai_response": ai_response,
 
         "citations": citations,
 
-        # Independent social retrieval and analysis
+        # Individual social media results
         "youtube_analysis": youtube_output,
 
         "bluesky_analysis": bluesky_output,
@@ -395,7 +370,7 @@ def format_output(result, iteration, social_reports=None):
     return output
 
 
-# Function to display web analysis
+# Function to display web AI analysis
 def display_web_analysis(result):
 
     ai_result = result["ai"]
@@ -420,7 +395,6 @@ def display_web_analysis(result):
     cited_sources = ai_result["citations"]
 
     if not cited_sources:
-
         print("No validated citations available.")
 
     for source_id, source in cited_sources.items():
@@ -428,45 +402,26 @@ def display_web_analysis(result):
         print(f"\n[{source_id}] {source['title']}")
 
         print("Publisher:", source["source"])
-
         print("Published:", source["published_date"])
-
         print("URL:", source["url"])
 
-        print(
-            "Semantic relevance:",
-            source.get("semantic_score")
-        )
+        metadata = {
+            "Semantic relevance": "semantic_score",
+            "Provider relevance": "provider_score",
+            "Selection score": "selection_score",
+            "Age in days": "age_days",
+            "Source class": "source_class",
+            "Selection reason": "selection_reason"
+        }
 
-        print(
-            "Provider relevance:",
-            source.get("provider_score")
-        )
+        for label, field in metadata.items():
 
-        print(
-            "Selection score:",
-            source.get("selection_score")
-        )
-
-        print(
-            "Age in days:",
-            source.get("age_days")
-        )
-
-        print(
-            "Source class:",
-            source.get("source_class")
-        )
-
-        print(
-            "Selection reason:",
-            source.get("selection_reason")
-        )
+            print(label + ":", source.get(field))
 
         print("-" * 50)
 
 
-# Function to display YouTube video results
+# Function to display YouTube results
 def display_youtube_results(videos):
 
     print("\n" + "=" * 60)
@@ -476,7 +431,6 @@ def display_youtube_results(videos):
     print("Videos retrieved:", len(videos))
 
     if not videos:
-
         print("No available video results.")
 
     for number, video in enumerate(videos, start=1):
@@ -484,20 +438,14 @@ def display_youtube_results(videos):
         print(f"\nVideo {number}")
 
         print("Title:", video.get("title"))
-
         print("Channel:", video.get("author"))
-
-        print(
-            "Published:",
-            video.get("published_date")
-        )
-
+        print("Published:", video.get("published_date"))
         print("URL:", video.get("url"))
 
         print("-" * 50)
 
 
-# Function to display the final iteration summary
+# Function to display iteration summary
 def display_iteration_summary(output):
 
     print("\n" + "=" * 60)
@@ -505,7 +453,6 @@ def display_iteration_summary(output):
     print("=" * 60)
 
     intent = output.get("search_intent", {})
-
     stats = output.get("statistics", {})
 
     print("Input:", output["input"])
@@ -535,37 +482,20 @@ def display_iteration_summary(output):
         len(output.get("citations", []))
     )
 
-    print(
-        "YouTube videos:",
-        stats.get("youtube_videos", 0)
-    )
+    stat_labels = {
+        "YouTube videos": "youtube_videos",
+        "Bluesky posts": "bluesky_posts",
+        "Mastodon posts": "mastodon_posts",
+        "Total social results": "total_social_results",
+        "Successful social analyses": "social_analysis_successful",
+        "Social summaries exported": "social_summaries_exported"
+    }
 
-    print(
-        "Bluesky posts:",
-        stats.get("bluesky_posts", 0)
-    )
+    for label, key in stat_labels.items():
 
-    print(
-        "Mastodon posts:",
-        stats.get("mastodon_posts", 0)
-    )
+        print(label + ":", stats.get(key, 0))
 
-    print(
-        "Total social results:",
-        stats.get("total_social_results", 0)
-    )
-
-    print(
-        "Successful social analyses:",
-        stats.get("social_analysis_successful", 0)
-    )
-
-    print(
-        "Social summaries exported:",
-        stats.get("social_summaries_exported", 0)
-    )
-
-    # Display generation status for each platform
+    # Display individual social analysis statuses
     for platform in ["youtube", "bluesky", "mastodon"]:
 
         section = output.get(
@@ -578,6 +508,31 @@ def display_iteration_summary(output):
                 "generation_status", "Unavailable"
             )
         )
+
+    # Display combined analysis status
+    combined = output.get("combined_analysis", {})
+
+    print(
+        "Combined analysis:",
+        combined.get(
+            "generation_status", "Unavailable"
+        )
+    )
+
+    print(
+        "Combined sources:",
+        combined.get("source_count", 0)
+    )
+
+    print(
+        "Combined citations:",
+        combined.get("citation_count", 0)
+    )
+
+    print(
+        "Combined response exported:",
+        combined.get("ai_response_exported", False)
+    )
 
     print(
         "Database status:",
@@ -593,14 +548,13 @@ def display_iteration_summary(output):
         print(key, ":", value)
 
     print("\nOutput saved successfully.")
-
     print("Output file:", OUTPUT_FILE)
 
 
 # Main continuous search application
 def main():
 
-    # Clear temporary metadata from previous sessions
+    # Remove temporary metadata from previous sessions
     try:
 
         outputs = clear_youtube_cache()
@@ -608,18 +562,19 @@ def main():
     except (OSError, ValueError, TypeError) as error:
 
         print("Unable to load output file:", error)
-
         print("Existing output file has not been overwritten.")
-
         return
 
     from search_service import execute_search
 
     from social_report import generate_social_reports
 
-    from public_social_retriever import (
-        display_social_results
+    from combined_report import (
+        generate_combined_report,
+        create_report
     )
+
+    from public_social_retriever import display_social_results
 
     iteration = len(outputs) + 1
 
@@ -631,7 +586,6 @@ def main():
     print("=" * 60)
 
     print("Previously saved iterations:", len(outputs))
-
     print("Type 'exit' to terminate the program.")
 
     try:
@@ -650,13 +604,11 @@ def main():
             if not query:
 
                 print("Please enter a valid query.")
-
                 continue  ##for inout validation
 
             if len(query) > 500:
 
                 print("Query cannot exceed 500 characters.")
-
                 continue
 
             print("\nProcessing query...")
@@ -666,7 +618,7 @@ def main():
                 # Execute the original search pipeline
                 result = execute_search(query)
 
-                # Display web and social retrieval results
+                # Display independent retrieval results
                 display_web_analysis(result)
 
                 display_youtube_results(
@@ -681,19 +633,42 @@ def main():
                     result["mastodon"]
                 )
 
-                # Generate separate authorized social analyses
+                # Generate individual social analyses
                 print("\nStarting social media analysis...")
 
                 social_reports = generate_social_reports(
                     query
                 )
 
-                # Merge all results into structured output
+                # Construct structured search output
                 output = format_output(
                     result,
                     iteration,
                     social_reports
                 )
+
+                # Generate combined intelligence analysis
+                try:
+
+                    output["combined_analysis"] = (
+                        generate_combined_report(output)
+                    )
+
+                except Exception as error:
+
+                    # Preserve individual results if combination fails
+                    output["combined_analysis"] = (
+                        create_report("analysis_failed")
+                    )
+
+                    output["combined_analysis"]["error_type"] = (
+                        type(error).__name__
+                    )
+
+                    print(
+                        "Combined analysis failed:",
+                        type(error).__name__
+                    )
 
             except Exception as error:
 
@@ -707,16 +682,14 @@ def main():
                     "input": query,
                     "generation_status": "search_failed",
                     "error_type": type(error).__name__,
-
                     "created_at": datetime.now(
                         timezone.utc
                     ).isoformat()
                 }
 
-            # Clear previous temporary YouTube metadata
+            # Clear older temporary YouTube data
             clear_youtube_metadata(outputs)
 
-            # Append the latest iteration
             updated_outputs = outputs + [output]
 
             try:
@@ -726,9 +699,7 @@ def main():
             except (OSError, ValueError, TypeError) as error:
 
                 print("Unable to save output:", error)
-
                 print("Previous output records are preserved.")
-
                 break
 
             outputs = updated_outputs
@@ -745,17 +716,14 @@ def main():
 
     finally:
 
-        # Clear temporary YouTube metadata on exit
+        # Clear temporary YouTube data on normal exit
         try:
 
             clear_youtube_cache()
 
         except (OSError, ValueError, TypeError):
 
-            print(
-                "Unable to clear temporary YouTube metadata."
-            )
-
+            print("Unable to clear temporary YouTube metadata.")
             print("Run the manual cache cleanup command.")
 
     print("\n" + "=" * 60)
@@ -768,9 +736,7 @@ def main():
     )
 
     print("Total stored iterations:", len(outputs))
-
     print("Output file:", OUTPUT_FILE)
-
     print("\nProgram terminated.")
 
 
@@ -781,7 +747,6 @@ if __name__ == "__main__":
         try:
 
             clear_youtube_cache()
-
             print("Cache cleanup completed.")
 
         except (OSError, ValueError, TypeError) as error:
