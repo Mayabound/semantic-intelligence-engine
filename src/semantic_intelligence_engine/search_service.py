@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
-from database import (
+from .database import (
     DATABASE_NAME,
     can_store_response,
     connect_database,
@@ -14,11 +14,11 @@ from database import (
     save_query,
     save_response,
 )
-from intent_classifier import classify_intent
-from nlp_processor import process_query
-from query_expander import expand_query
-from social_retriever import retrieve_youtube
-from web_retriever import generate_web_rag
+from .intent_classifier import classify_intent
+from .nlp_processor import process_query
+from .query_expander import expand_query
+from .social_retriever import retrieve_youtube
+from .web_retriever import generate_web_rag
 
 logger = logging.getLogger(__name__)
 

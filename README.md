@@ -1,518 +1,387 @@
+## Running SIE
+
+### Original Search and AI Analysis
+python -m semantic_intelligence_engine.file_output
+
+### Research Discovery
+python -m semantic_intelligence_engine.research_discovery
+
+### Run Tests
+python -m unittest discover -s tests -p "step*_test.py" -v
+
+
+
+
+
 # Semantic Intelligence Engine (SIE)
 
-An intent-aware information retrieval and analysis engine that
-understands natural language queries, retrieves information
-from multiple sources, evaluates evidence relevance and
-generates AI-powered responses with source citations.
+A Python-based intelligence and research discovery system that uses Natural Language Processing (NLP), Large Language Models (LLMs), semantic analysis and information retrieval to help users explore topics and discover relevant research resources.
 
-## Overview
+## Features
 
-The Semantic Intelligence Engine combines Natural Language
-Processing (NLP), semantic search, Retrieval-Augmented
-Generation (RAG), and database management to transform
-unstructured user queries into structured intelligence.
+### Research Discovery
+- Analyses natural-language research statements.
+- Identifies primary research domains and related disciplines.
+- Extracts primary, secondary and related keywords.
+- Recommends relevant academic databases, journals, patent repositories and research portals.
+- Generates search queries tailored to individual research platforms.
+- Uses a curated source catalogue to provide verified platform URLs.
 
-The system accepts single words, phrases, topics and questions.
-It identifies the user's search intent, generates related
-search queries, retrieves information and selects suitable
-evidence for AI-generated analysis.
-
-The final output contains generated responses, source URLs,
-publication dates, relevance scores and retrieval statistics.
-
-## Objectives
-
-- Understand the semantic meaning of user queries.
-- Identify the intention behind a search.
-- Generate contextually relevant search queries.
-- Retrieve information from multiple online sources.
-- Filter irrelevant, duplicate and outdated web evidence.
-- Generate evidence-grounded AI responses.
-- Associate generated responses with real source references.
-- Store structured results for subsequent analysis.
-- Provide a reusable backend for future applications.
-
-## Key Features
-
-### Natural Language Processing
-
-- Tokenization and linguistic processing.
-- Keyword and common noun extraction.
-- Named Entity Recognition (NER).
-- Semantic interpretation of natural language input.
-
-### Intelligent Search Intent Classification
-
-The engine classifies queries into five categories:
-
-- Recent news
-- Current factual information
-- General knowledge
-- Historical information
-- Public discussion
-
-Classification combines predefined linguistic rules with
-a locally hosted Large Language Model.
-
-### Intelligent Query Expansion
-
-The system generates up to five contextually related search
-queries, including the original user query.
-
-Query expansion adapts to the detected search intention.
-
-### Multi-Source Information Retrieval
-
-The system integrates multiple information providers:
-
-- Currents News API for news retrieval.
-- YouTube Data API for public video metadata.
-- Tavily Search API for web evidence retrieval.
-- Federal Register API for eligible US regulatory publications.
-
-News and YouTube results are currently retrieved separately
-from the web-based RAG analysis pipeline.
-
-### Semantic Relevance Ranking
-
-The engine uses Sentence Transformers and cosine similarity
-to calculate semantic relevance between the original query
-and retrieved information.
-
-Embedding Model:
-
-- all-MiniLM-L6-v2
-
-The evidence-selection process considers:
-
-- Semantic similarity.
-- Title keyword relevance.
-- Publication freshness.
-- Publisher domain classification.
-- Source diversity.
-
-### Freshness-Aware Evidence Selection
-
-Publication date filtering is applied according to the
-detected search intention.
-
-| Search Intent | Default Maximum Source Age |
-|---------------|----------------------------|
-| Recent News | 7 days |
-| Current Facts | 30 days |
-| General Knowledge | Unrestricted |
-| Historical | Unrestricted |
-| Public Discussion | 7 days |
-
-Time-sensitive searches reject evidence with missing dates
-or dates outside the configured freshness window.
-
-Publication dates are provider-reported and are not
-independently verified.
-
-### Retrieval-Augmented Generation (RAG)
-
-The system constructs evidence-grounded prompts using
-selected web information.
-
-The locally hosted language model generates a contextual
-response using the supplied evidence.
-
-Language Model:
-
-- Qwen3 4B Instruct
-
-Inference Platform:
-
-- Ollama
-
-The number of selected evidence sources depends on search
-intent, relevance, freshness and available context space,
-with a maximum of ten sources in the web RAG pipeline.
-
-### Citation Validation
-
-Generated responses reference evidence identifiers such
-as [S1] and [S2].
-
-The system validates citation identifiers and associates
-them with the original retrieved source URLs.
-
-Responses failing citation validation may be regenerated
-once before being withheld.
-
-Citation validation verifies reference structure and
-source mapping, rather than independently fact-checking
-every generated statement.
-
-### Structured JSON Output
-
-Search results are exported to search_output.json.
-
-The output includes:
-
-- Original user input.
-- Search intent.
-- Extracted keywords and entities.
-- Expanded search queries.
-- AI-generated response.
-- Source citations.
-- Semantic relevance scores.
-- Provider relevance scores.
-- Publication ages.
-- Evidence selection statistics.
-- Generation status.
-- Database identifiers.
-
-AI responses and citations are persisted only when the
-application's storage eligibility checks permit export.
-
-### Database Integration
-
-MongoDB is used to maintain search history and eligible
-AI-generated responses.
-
-Database collections:
-
-- queries
-- articles
-- search_results
-- responses
-
-Persistent storage of raw retrieved news and YouTube
-content is disabled in the normal search pipeline.
-
-### REST API
-
-The system provides a FastAPI backend that supports
-programmatic search execution and history retrieval.
-
-The backend is intended for local development and
-future frontend integration.
+### Information Retrieval and AI Analysis
+- Processes user queries using spaCy.
+- Classifies search intent and expands queries.
+- Retrieves web information through Tavily.
+- Retrieves YouTube video metadata and links through YouTube Data API.
+- Generates evidence-based AI responses using Groq or Gemini.
+- Validates citations and source references.
+- Supports MongoDB-based search history and structured JSON output.
 
 ## Technology Stack
 
 | Component | Technology |
-|-----------|------------|
-| Programming Language | Python |
+|---|---|
+| Programming language | Python |
 | NLP | spaCy |
-| Semantic Embeddings | Sentence Transformers |
-| Embedding Model | all-MiniLM-L6-v2 |
-| Similarity Measurement | Cosine Similarity |
-| Language Model | Qwen3 4B Instruct |
-| Local AI Inference | Ollama |
-| AI Architecture | Retrieval-Augmented Generation |
-| News Retrieval | Currents News API |
-| Video Metadata Retrieval | YouTube Data API |
-| Web Retrieval | Tavily Search API |
-| Official Publications | Federal Register API |
+| Semantic ranking | Sentence Transformers |
+| Embedding model | all-MiniLM-L6-v2 |
+| AI inference | Groq / Gemini |
+| AI architecture | Retrieval-Augmented Generation (RAG) |
+| Web retrieval | Tavily API |
+| Video retrieval | YouTube Data API v3 |
 | Database | MongoDB |
-| Database Driver | PyMongo |
-| Backend Framework | FastAPI |
-| API Server | Uvicorn |
-| Output Format | JSON |
-| Configuration | Python Dotenv |
-| Development Environment | Visual Studio Code |
+| Backend | FastAPI |
+| API server | Uvicorn |
+| Data format | JSON |
 
-## System Architecture
+## Project Structure
 
-```mermaid
-flowchart TD
-
-    A[User Query] --> B[NLP Processing]
-
-    B --> C[Intent Classification]
-
-    C --> D[Query Expansion]
-
-    D --> E[Currents News API]
-    D --> F[YouTube Data API]
-    D --> G[Tavily Search API]
-
-    E --> H[News Cleaning and Ranking]
-    F --> I[Video Metadata Results]
-
-    G --> J[Web Cleaning and Deduplication]
-
-    J --> K[Semantic Relevance Ranking]
-
-    K --> L[Freshness and Source Assessment]
-
-    L --> M[Evidence Selection]
-
-    M --> N[RAG Prompt Construction]
-
-    O[Federal Register Conditional Fallback] --> N
-
-    N --> P[Qwen3 Local LLM]
-
-    P --> Q[Citation Validation]
-
-    Q --> R[Structured Search Result]
-
-    H --> R
-    I --> R
-
-    R --> S[JSON Output]
-    R --> T[MongoDB]
-    R --> U[FastAPI Response]
+```text
+semantic-intelligence-engine/
+│
+├── src/
+│   └── semantic_intelligence_engine/
+│       ├── __init__.py
+│       ├── api.py
+│       ├── file_output.py
+│       ├── search_service.py
+│       ├── research_discovery.py
+│       │
+│       ├── statement_analyzer.py
+│       ├── domain_classifier.py
+│       ├── keyword_extractor.py
+│       ├── source_recommender.py
+│       ├── paths.py
+│       │
+│       ├── nlp_processor.py
+│       ├── intent_classifier.py
+│       ├── query_expander.py
+│       ├── relevance_ranker.py
+│       ├── data_cleaner.py
+│       │
+│       ├── web_retriever.py
+│       ├── social_retriever.py
+│       │
+│       ├── llm_engine.py
+│       ├── prompt_builder.py
+│       ├── rag_engine.py
+│       ├── citation_validator.py
+│       ├── evidence_policy.py
+│       └── database.py
+│
+├── data/
+│   └── source_catalog.json
+│
+├── tests/
+│
+├── docs/
+│   └── SOURCE_CATALOG_GUIDE.md
+│
+├── outputs/
+│
+├── .env.example
+├── .gitignore
+├── pyproject.toml
+├── requirements.txt
+└── README.md
 ```
-
-## Project Modules
-
-| File | Responsibility |
-|------|----------------|
-| main.py | Single-query terminal interface |
-| file_output.py | Continuous search and JSON export |
-| api.py | REST API endpoints |
-| search_service.py | Central search orchestration |
-| nlp_processor.py | Natural language processing |
-| intent_classifier.py | Search intent classification |
-| query_expander.py | Intelligent query expansion |
-| news_retriever.py | News retrieval |
-| social_retriever.py | YouTube metadata retrieval |
-| web_retriever.py | Web search and evidence processing |
-| multi_source_retriever.py | Multi-provider retrieval |
-| live_rag.py | Official publication retrieval |
-| data_aggregator.py | News aggregation and deduplication |
-| data_cleaner.py | Information cleaning |
-| relevance_ranker.py | Semantic relevance ranking |
-| evidence_policy.py | Freshness and evidence assessment |
-| prompt_builder.py | Evidence context construction |
-| llm_engine.py | Local LLM communication |
-| rag_engine.py | Evidence-based response generation |
-| citation_validator.py | Citation validation |
-| database.py | MongoDB operations |
 
 ## Installation
 
 ### Prerequisites
 
-- Python
-- MongoDB Community Server
-- Ollama
-- Git
-- API credentials for the configured information providers
+Install the following before running the project:
 
-Python 3.13 was used during project development.
+- Python 3.13 (used during development).
+- Git.
+- MongoDB Community Server (required for local persistent search history).
+- A Groq or Gemini API key for live AI analysis.
+- Tavily API key for web retrieval.
+- YouTube Data API key for video retrieval.
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
-Clone the project repository and open its root directory
-in Visual Studio Code.
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd semantic-intelligence-engine
+```
 
-### 2. Create a Virtual Environment
+### 2. Create a virtual environment
 
 Windows PowerShell:
 
 ```powershell
-python -m venv venv
+py -3.13 -m venv venv
 
 .\venv\Scripts\Activate.ps1
 ```
 
-### 3. Install Dependencies
+### 3. Install dependencies
 
 ```powershell
+python -m pip install --upgrade pip
+
 python -m pip install -r requirements.txt
+
+python -m pip install -e .
 ```
 
-### 4. Install the spaCy Language Model
+Install the spaCy English language model if it is not already installed:
 
 ```powershell
 python -m spacy download en_core_web_sm
 ```
 
-### 5. Configure Ollama
+### 4. Configure environment variables
 
-Install Ollama and download the language model.
-
-```powershell
-ollama pull qwen3:4b-instruct
-```
-
-Ensure Ollama is running locally.
-
-The semantic embedding model may be downloaded
-automatically during the first execution.
-
-### 6. Configure MongoDB
-
-Install and start MongoDB Community Server.
-
-Default local connection:
-
-```text
-mongodb://localhost:27017/
-```
-
-Database name:
-
-```text
-semantic_intelligence_db
-```
-
-### 7. Configure Environment Variables
-
-Copy the example configuration.
+Create a local environment file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Populate the required API credentials in the .env file.
+Open `.env` and enter your own API credentials.
 
-Never commit actual API keys to a public repository.
+Example configuration:
 
-## Running the Project
+```env
+LLM_PROVIDER=groq
 
-### Continuous Search and JSON Output
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
 
-```powershell
-python file_output.py
+GEMINI_API_KEY=your_gemini_api_key
+
+TAVILY_API_KEY=your_tavily_api_key
+YOUTUBE_API_KEY=your_youtube_api_key
+
+MONGODB_URI=mongodb://localhost:27017/
+MONGODB_DATABASE=semantic_intelligence_db
 ```
 
-Enter a word, topic, phrase or question.
+Use the variable names and optional settings provided in `.env.example`. Only credentials for the features you intend to use are necessary.
 
-Type exit to terminate the application.
+**Never upload your actual `.env` file or API credentials to GitHub.**
 
-Results are saved to:
+### 5. Start MongoDB
+
+Start the MongoDB Community Server service on your computer.
+
+The default local connection is:
 
 ```text
-search_output.json
+mongodb://localhost:27017/
 ```
 
-### Single-Query Terminal Interface
+MongoDB is used for persistent search history and eligible saved AI responses. The research-discovery workflow can also run without MongoDB.
+
+## Running the Application
+
+SIE currently provides two main workflows.
+
+### A. Research Discovery
+
+This workflow analyses a research statement and recommends suitable platforms.
+
+Start live AI mode:
 
 ```powershell
-python main.py
+python -m semantic_intelligence_engine.research_discovery
 ```
 
-This interface displays detailed retrieval results,
-AI-generated analysis, citations and processing statistics.
+Example input:
 
-### Run the REST API
+```text
+Latest advancements in unmanned technology
+```
+
+The output contains:
+
+1. Statement analysis.
+2. Primary and secondary research domains.
+3. Research subdomains.
+4. Primary keywords.
+5. Secondary keywords.
+6. Related keywords.
+7. Ranked research source recommendations.
+8. Suggested search queries for each source.
+
+Example recommended platforms:
+
+- IEEE Xplore
+- NASA Technical Reports Server
+- ACM Digital Library
+- Google Scholar
+- Google Patents
+- WIPO PATENTSCOPE
+
+To run without calling an external LLM:
 
 ```powershell
-python -m uvicorn api:app --host 127.0.0.1 --port 8000
+python -m semantic_intelligence_engine.research_discovery --offline
 ```
 
-Interactive API documentation:
+To save the result as JSON:
+
+```powershell
+python -m semantic_intelligence_engine.research_discovery --output outputs/research_discovery_output.json
+```
+
+**Note:** The research-discovery workflow currently recommends sources from the local catalogue. It does not automatically search those platforms or download research papers.
+
+### B. Existing Search and AI Analysis
+
+Launch the continuous terminal application:
+
+```powershell
+python -m semantic_intelligence_engine.file_output
+```
+
+Enter a topic, phrase or question when prompted.
+
+The existing retrieval workflow can:
+- Process the query using NLP.
+- Identify its search intent.
+- Expand the original query.
+- Retrieve web information using Tavily.
+- Retrieve related YouTube video metadata.
+- Rank and filter available evidence.
+- Generate an AI response using the configured LLM.
+- Validate citations and source references.
+- Export structured search results.
+
+Type `exit` to terminate the application.
+
+## Retrieving Previous and Recent Data
+
+SIE supports local JSON output and MongoDB-based search history.
+
+### 1. JSON output
+
+The terminal application stores structured search output in the project's output location.
+
+Check the `outputs/` directory for the generated JSON records.
+
+These records can be opened using:
+- Visual Studio Code.
+- Any JSON editor.
+- Python or other applications that support JSON.
+
+The output can contain the original query, search status, AI response where eligible for export, citations, retrieval statistics and identifiers.
+
+Research-discovery output can also be saved explicitly:
+
+```powershell
+python -m semantic_intelligence_engine.research_discovery --output outputs/research_discovery_output.json
+```
+
+### 2. Retrieve previous searches through MongoDB
+
+Start the FastAPI server:
+
+```powershell
+python -m uvicorn semantic_intelligence_engine.api:app --host 127.0.0.1 --port 8000
+```
+
+Open the interactive API documentation:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-## API Endpoints
+Available history endpoints:
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | / | API information |
-| GET | /health | Server health |
-| POST | /search | Execute a search |
-| GET | /history | Retrieve search history |
-| GET | /history/{query_id} | Retrieve a specific search |
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/history` | Retrieve recent search history |
+| GET | `/history/{query_id}` | Retrieve a specific previous search |
+| GET | `/health` | Check API health |
+| POST | `/search` | Submit a new search |
 
-Example search request:
+Example:
 
-```json
-{
-    "query": "Latest developments in artificial intelligence"
-}
+```text
+GET http://127.0.0.1:8000/history?limit=10
 ```
 
-## Example Queries
+This retrieves the ten most recent saved query records.
 
-- Artificial intelligence
-- Flowers
-- Latest developments in renewable energy
-- Who is the current Prime Minister of India?
-- Explain quantum computing
-- History of machine learning
-- Public opinion about electric vehicles
+To retrieve a particular query:
 
-## Evidence Evaluation
+```text
+GET http://127.0.0.1:8000/history/QUERY_ID
+```
 
-The engine evaluates web evidence using a heuristic
-ranking formula:
+Replace `QUERY_ID` with the identifier returned by the history endpoint.
 
-Selection Score =
-0.85 × Semantic Similarity
-+ 0.10 × Title Relevance
-+ Authority Bonus
+Only data that was successfully saved and permitted by the application's storage configuration can be retrieved this way.
 
-The authority bonus is applied to government-domain
-sources for current factual queries.
+### 3. Retrieving YouTube video links
 
-The ranking score indicates selection relevance.
-It is not a probability of factual correctness.
+The existing YouTube integration uses YouTube Data API v3 to retrieve public video metadata.
+
+Depending on the returned records, this can include:
+- Video title.
+- Channel information.
+- Video URL.
+- Publication details.
+- Other available video metadata.
+
+The current normal workflow treats retrieved video details as temporary CLI data. They are not guaranteed to be preserved as permanent YouTube history in MongoDB after the next saved search or application exit.
+
+Save or export the links you need before they are cleared.
+
+### 4. YouTube AI summaries
+
+Individual AI-generated summaries based on video transcripts are not currently part of the verified implementation.
+
+The existing RAG response is generated from selected web evidence; it should not be interpreted as a summary of every retrieved YouTube video.
+
+Persistent YouTube link history, transcript extraction and individual video summarisation are potential future improvements.
 
 ## Testing
 
-Individual project modules can be tested using the
-existing test scripts.
+The project includes automated tests for individual modules and research-discovery functionality.
+
+Run the Step 3–5 test suites:
 
 ```powershell
-python citation_test.py
-
-python rag_test.py
-
-python database_test.py
+python -m unittest discover -s tests -p "step*_test.py" -v
 ```
 
-Integrated execution:
+The 45 Step 3–5 tests have passed in the development environment.
+
+Compile the application and test files:
 
 ```powershell
-python file_output.py
+python -m compileall -q src tests
 ```
 
-Testing should cover different search intents, missing
-evidence, invalid citations, database connectivity and
-API retrieval failures.
+Additional tests may require a running MongoDB instance, API credentials or external network access.
 
 ## Current Limitations
 
-- Language model responses depend on retrieved evidence
-  and the capabilities of the local model.
-- Search intent classification can produce errors.
-- Publication dates depend on available provider metadata.
-- Domain classification does not establish source credibility.
-- Citation validation does not guarantee factual accuracy.
-- API usage is subject to provider limits and availability.
-- Direct social media analysis remains limited.
-- Not every search will retrieve ten eligible evidence sources.
-- Ranking thresholds require further empirical evaluation.
-- The REST API is intended for local development and
-  does not currently implement production authentication.
+- Research sources are recommended using catalogue metadata; direct searches across every recommended database are not yet integrated
 
-## Data Handling and Responsible Usage
 
-The project respects configurable storage restrictions.
 
-Raw news and YouTube content are not persistently stored
-during normal search execution.
 
-Web-derived summaries and citation metadata should only
-be stored where permitted by the applicable provider
-terms and original content owners' rights.
-
-External content is treated as untrusted evidence
-rather than executable instructions.
-
-## Future Enhancements
-
-- Broader permitted social media integration.
-- Advanced source credibility assessment.
-- Claim-level factual verification.
-- Improved multilingual query processing.
-- Performance benchmarking.
-- Interactive frontend interface.
-- Production deployment and API authentication.
-
-## Conclusion
-
-The Semantic Intelligence Engine demonstrates the integration
-of natural language understanding, information retrieval,
-semantic ranking, local language models, evidence-grounded
-generation and structured database storage within a modular
-intelligence-processing architecture.

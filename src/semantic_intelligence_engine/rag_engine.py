@@ -1,12 +1,12 @@
-from prompt_builder import build_prompt
+from .prompt_builder import build_prompt
 
-from llm_engine import (
+from .llm_engine import (
     generate_response,
     LLM_MODEL,
     cloud_evidence_allowed
 )
 
-from citation_validator import validate_citations
+from .citation_validator import validate_citations
 
 
 # Function to generate evidence-based AI responses

@@ -1,4 +1,4 @@
-from prompt_builder import build_prompt
+from semantic_intelligence_engine.prompt_builder import build_prompt
 
 
 def main():

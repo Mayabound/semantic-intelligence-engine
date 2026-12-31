@@ -9,8 +9,8 @@ from urllib.parse import urlparse
 load_dotenv()
 
 # Retrieve database configuration
-MONGODB_URI = os.getenv("MONGODB_URI")
-DATABASE_NAME = os.getenv("MONGODB_DATABASE")
+MONGODB_URI: str = (os.getenv("MONGODB_URI") or "").strip()
+DATABASE_NAME: str = (os.getenv("MONGODB_DATABASE") or "").strip()
 
 
 # Function to establish a database connection
@@ -41,7 +41,7 @@ def connect_database():
 
     except PyMongoError as error:
 
-        print("Database connection failed:", error)
+        print("Database connection failed:", type(error).__name__)
 
         if client is not None:
             client.close()
@@ -204,10 +204,7 @@ def can_store_response(rag_result):
     if provider == "Tavily Web Search":
 
         web_storage_enabled = (
-            os.getenv(
-                "STORE_WEB_RESPONSES",
-                "false"
-            ).strip().lower() == "true"
+            (os.getenv("STORE_WEB_RESPONSES") or "false").strip().lower() == "true"
         )
 
         if not web_storage_enabled:

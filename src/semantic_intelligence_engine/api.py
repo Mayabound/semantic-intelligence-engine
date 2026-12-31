@@ -11,13 +11,13 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from pymongo.errors import PyMongoError
 
-from database import DATABASE_NAME, connect_database
-from search_service import execute_search
+from .database import DATABASE_NAME, connect_database
+from .search_service import execute_search
 
 app = FastAPI(
     title="Semantic Intelligence Engine",
     description="Search the web with Tavily and find related YouTube videos.",
-    version="1.0.0",
+    version="2.0.0",
 )
 search_lock = Lock()
 logger = logging.getLogger(__name__)

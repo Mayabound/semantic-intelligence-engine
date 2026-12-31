@@ -3,20 +3,20 @@ venv/
 venv_old/
 .venv/
 
-# Python cache
+# Python cache and compiled files
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*.egg-info/
 
 # API credentials
 .env
 .env.*
 !.env.example
 
-# Generated search results
+# Generated search results and outputs
 search_output.json
 search_output.json.tmp
+outputs/
 
 # IDE configuration
 .vscode/
@@ -24,6 +24,7 @@ search_output.json.tmp
 
 # Logs and testing cache
 *.log
+test_results.txt
 .pytest_cache/
 .coverage
 
@@ -34,5 +35,11 @@ Thumbs.db
 # Node.js files
 node_modules/
 
-# Independently supplied social evidence
+# Private social evidence
 authorized_social.json
+
+# Temporary migration tools and backups
+fix_package_imports.py
+SIE_package_migration_patch/
+SIE_package_migration_patch.zip
+SIE_v2_cleanup_patch/

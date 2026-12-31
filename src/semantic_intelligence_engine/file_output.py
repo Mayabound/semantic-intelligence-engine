@@ -9,8 +9,11 @@ from textwrap import fill
 
 from dotenv import load_dotenv
 
-OUTPUT_FILE = Path(__file__).resolve().with_name("search_output.json")
-load_dotenv(OUTPUT_FILE.with_name(".env"))
+from .paths import ENV_FILE, OUTPUT_DIR
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+OUTPUT_FILE = OUTPUT_DIR / "search_output.json"
+load_dotenv(ENV_FILE)
 
 
 def update_history(new_record=None):
@@ -126,7 +129,7 @@ def main():
         print("YouTube cache cleared.")
         return
 
-    from search_service import execute_search
+    from .search_service import execute_search
 
     print("Semantic Intelligence Engine | Type exit to quit.")
     try:

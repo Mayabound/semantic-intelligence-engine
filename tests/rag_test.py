@@ -1,5 +1,5 @@
-from relevance_ranker import rank_articles
-from rag_engine import generate_rag_response
+from semantic_intelligence_engine.relevance_ranker import rank_articles
+from semantic_intelligence_engine.rag_engine import generate_rag_response
 
 
 def main():

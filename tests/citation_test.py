@@ -1,4 +1,4 @@
-from citation_validator import validate_citations
+from semantic_intelligence_engine.citation_validator import validate_citations
 
 
 def main():
