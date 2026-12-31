@@ -1,10 +1,12 @@
 ## Running SIE (FOR OUTPUT)
 
-### Original Search and AI Analysis
-python -m semantic_intelligence_engine.file_output
-
-### Research Discovery
+### Research Discovery---Important /Relevant 
 python -m semantic_intelligence_engine.research_discovery
+-Output can be seen in the terminal 
+
+### Original Search and AI Analysis--Discarded 
+python -m semantic_intelligence_engine.file_output
+-output can be seen in json and terminal 
 
 ### Run Tests
 python -m unittest discover -s tests -p "step*_test.py" -v
