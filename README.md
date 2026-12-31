@@ -364,11 +364,11 @@ python -m compileall -q src tests
 Additional tests may require a running MongoDB instance, API credentials or external network access.
 
 ## Current Limitations
-**
+
 - Research sources are recommended using catalogue metadata; direct searches across every recommended database are not yet integrated
 - Actual research retrieval(The data from the sources)
 - Ai summaries for the reported data
-- Final research report in a file rather than terminal **
+- Final research report in a file rather than terminal 
 
 
 
