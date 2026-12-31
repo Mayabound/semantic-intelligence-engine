@@ -1,4 +1,4 @@
-## Running SIE
+## Running SIE (FOR OUTPUT)
 
 ### Original Search and AI Analysis
 python -m semantic_intelligence_engine.file_output
@@ -13,7 +13,7 @@ python -m unittest discover -s tests -p "step*_test.py" -v
 
 
 
-# Semantic Intelligence Engine (SIE)
+# Semantic Intelligence Engine (SIE)[Project information- also check the installation guide ]
 
 A Python-based intelligence and research discovery system that uses Natural Language Processing (NLP), Large Language Models (LLMs), semantic analysis and information retrieval to help users explore topics and discover relevant research resources.
 
@@ -105,7 +105,7 @@ semantic-intelligence-engine/
 └── README.md
 ```
 
-## Installation
+## Installation[Requirement]
 
 ### Prerequisites
 
@@ -161,26 +161,9 @@ Copy-Item .env.example .env
 
 Open `.env` and enter your own API credentials.
 
-Example configuration:
 
-```env
-LLM_PROVIDER=groq
 
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-120b
 
-GEMINI_API_KEY=your_gemini_api_key
-
-TAVILY_API_KEY=your_tavily_api_key
-YOUTUBE_API_KEY=your_youtube_api_key
-
-MONGODB_URI=mongodb://localhost:27017/
-MONGODB_DATABASE=semantic_intelligence_db
-```
-
-Use the variable names and optional settings provided in `.env.example`. Only credentials for the features you intend to use are necessary.
-
-**Never upload your actual `.env` file or API credentials to GitHub.**
 
 ### 5. Start MongoDB
 
@@ -246,7 +229,7 @@ To save the result as JSON:
 python -m semantic_intelligence_engine.research_discovery --output outputs/research_discovery_output.json
 ```
 
-**Note:** The research-discovery workflow currently recommends sources from the local catalogue. It does not automatically search those platforms or download research papers.
+**Note:** The research-discovery workflow currently recommends sources from the local catalogue. **It does not automatically search those platforms or download research papers, IT JUST GIVES SOURCES FOR IT.**
 
 ### B. Existing Search and AI Analysis
 
